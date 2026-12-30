@@ -48,10 +48,11 @@ if __name__ == "__main__":
     else:
         import gradio as gr
         repo = os.environ.get("ADAPTER_ID") or Path("model_id.txt").read_text().strip()
+        load(repo)
         gr.Interface(lambda q: answer(q, repo),
             inputs=gr.Textbox(label="Ask about the novel", max_lines=3),
             outputs=[gr.Textbox(label="Quoted answer"), gr.Textbox(label="Evidence", lines=9)],
             title="Moby-Dick • A reader’s companion",
             description="Compare each answer with the source. A matching quote can still be irrelevant.",
             examples=[["Who is the captain of the Pequod?"], ["What is the color of Moby Dick?"]],
-            flagging_mode="never").launch()
+            flagging_mode="never").launch(share=os.environ.get("DEMO_SHARE") == "1")
