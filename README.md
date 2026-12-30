@@ -7,7 +7,7 @@ Ask a factual question about Herman Melville’s novel and inspect the quoted an
 ## Reproduce the experiment
 
 1. Select a T4 GPU in Colab. Run the setup and extraction cells. If the download fails, place the linked PDF in the cloned folder as novel.pdf. Extraction must exceed 100,000 words.
-2. Run generation and training. PyPDFLoader and RecursiveCharacterTextSplitter retain physical page numbers. The base model proposes one question and answer per passage. Failed exact-quote checks trigger retries. Inspect pairs.jsonl for ambiguous questions. The run stops below 70% acceptance.
+2. Run generation and training. PyPDFLoader and RecursiveCharacterTextSplitter retain physical page numbers. For each passage the generator selects an answer span, preferring moderate-length sentences with proper nouns. Qwen writes a question conditioned on that answer and the passage in batches of twelve. Failed validation triggers a retry. Long sentences may yield partial spans. Inspect pairs.jsonl for ambiguous questions. The run stops below 70% acceptance.
 3. Review the comparison and CLI smoke test. Save adapter/ and pairs.jsonl before the runtime is recycled. Cached pairs survive restarts only while the files remain available.
 4. For publication, grant the notebook access to a Hugging Face write token named HF_TOKEN in Colab Secrets. Run the last cell once. It creates public model and Space repositories named mobydick-qlora under your account. It stops on name conflicts. If only the Space upload failed, inspect the existing repositories before retrying.
 5. Open the printed Space URL after the build finishes. Try “Who commands the Pequod?” and compare the quote with the displayed passage.
