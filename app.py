@@ -12,7 +12,8 @@ from qa import BASE, UNKNOWN, generate, prompt, supported
 def load(repo):
     import torch
     from huggingface_hub import snapshot_download
-    from peft import PeftModel
+    from peft import PeftConfig, get_peft_model, set_peft_model_state_dict
+    from safetensors.torch import load_file
     from sklearn.feature_extraction.text import TfidfVectorizer
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -24,7 +25,13 @@ def load(repo):
     device = "cuda" if os.getenv("SPACE_ID") or torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if device == "cuda" else torch.float32
     base = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=dtype, device_map=None)
-    return chunks, index, matrix, tok, PeftModel.from_pretrained(base, folder).eval().to(device)
+    # ZeroGPU has no physical GPU during safetensors deserialization.
+    model = get_peft_model(base, PeftConfig.from_pretrained(str(folder)))
+    weights = load_file(str(folder / "adapter_model.safetensors"), device="cpu")
+    result = set_peft_model_state_dict(model, weights)
+    if result.unexpected_keys or any("lora_" in k for k in result.missing_keys):
+        raise RuntimeError("Adapter keys do not match the base model")
+    return chunks, index, matrix, tok, model.eval().to(device)
 
 
 def answer(question, repo):
