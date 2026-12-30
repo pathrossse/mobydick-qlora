@@ -26,13 +26,12 @@ def publish(token, *, space_only=False):
         for name in ["qa.py", "app.py"]:
             copy(Path(__file__).resolve().parent / name, root)
         (root/"model_id.txt").write_text(repo)
-        (root/"requirements.txt").write_text(
-            "torch>=2.6\ntransformers==4.55.4\npeft==0.17.1\naccelerate==1.10.1\nscikit-learn\n")
+        copy(Path(__file__).resolve().with_name("requirements-space.txt"), root / "requirements.txt")
         (root/"README.md").write_text(f"""---
 title: Moby Dick Reader
 sdk: gradio
-sdk_version: 5.49.1
-python_version: '3.11'
+sdk_version: 6.34.0
+python_version: '3.12'
 app_file: app.py
 models:
   - {repo}
@@ -40,7 +39,7 @@ models:
 [Adapter and evaluation](https://huggingface.co/{repo})
 """)
         try:
-            print(api.create_repo(repo, repo_type="space", space_sdk="gradio", private=False))
+            print(api.create_repo(repo, repo_type="space", space_sdk="gradio", space_hardware="zero-a10g", private=False))
         except Exception as exc:
             if getattr(getattr(exc, "response", None), "status_code", None) != 402:
                 raise
