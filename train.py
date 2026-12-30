@@ -7,6 +7,8 @@ import torch
 from datasets import Dataset
 from peft import LoraConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed
+from recovery import fingerprint, latest
+from transformers import TrainerCallback
 from trl import SFTConfig, SFTTrainer
 
 from dataset import build
@@ -35,16 +37,32 @@ model.config.use_cache = False
 config = LoraConfig(
     task_type="CAUSAL_LM", r=16, lora_alpha=32, lora_dropout=0.05,
     target_modules=["q_proj", "k_proj", "v_proj", "o_proj"])
-trainer = SFTTrainer(model=model, peft_config=config, processing_class=tok, train_dataset=data,
+signature = fingerprint(train)
+resume = latest("runs", signature)
+print("Resuming from" if resume else "Starting fresh", resume or "", flush=True)
+
+
+class MarkComplete(TrainerCallback):
+    def on_save(self, args, state, control, **kwargs):
+        path = Path(args.output_dir) / f"checkpoint-{state.global_step}"
+        (path / "complete.txt").write_text(signature)
+        print("Saved", path, flush=True)
+
+
+trainer = SFTTrainer(callbacks=[MarkComplete()], model=model, peft_config=config, processing_class=tok, train_dataset=data,
     args=SFTConfig(output_dir="runs", max_length=1536, completion_only_loss=True,
         learning_rate=2e-4, num_train_epochs=2, per_device_train_batch_size=1,
         gradient_accumulation_steps=8, fp16=True, bf16=False, gradient_checkpointing=True,
-        gradient_checkpointing_kwargs={"use_reentrant": False}, optim="adamw_torch", logging_steps=10, save_strategy="epoch",
-        save_total_limit=1, report_to="none", seed=42))
+        gradient_checkpointing_kwargs={"use_reentrant": False}, optim="adamw_torch", logging_steps=10, save_strategy="steps", save_steps=25,
+        save_total_limit=2, report_to="none", seed=42))
 model = trainer.model
 model.print_trainable_parameters()
 assert any(p.requires_grad for p in model.parameters())
-loss = trainer.train().training_loss
+trainer.train(resume_from_checkpoint=resume)
+if trainer.state.global_step < trainer.state.max_steps:
+    raise RuntimeError("Training incomplete. Rerun to resume.")
+logs = [entry for entry in trainer.state.log_history if "loss" in entry]
+loss = logs[-1]["loss"]
 out = Path("adapter")
 model.save_pretrained(out)
 tok.save_pretrained(out)
@@ -75,7 +93,7 @@ pipeline_tag: text-generation
 
 QLoRA on {Path('words.txt').read_text()} extracted words from Herman Melville.
 {len(rows)} accepted pairs from {len(chunks)} passages, {len(train)} training pairs.
-Two epochs, rank 16, learning rate 0.0002. Training loss {loss:.4f}.
+Two epochs, rank 16, learning rate 0.0002. Last logged training loss {loss:.4f}.
 
 Use the [project](https://github.com/pathrossse/mobydick-qlora) inference script
 with this repository ID and a question. It retrieves a passage and checks for an exact quote.
@@ -96,3 +114,4 @@ for r in results:
 (out/"evaluation.json").write_text(json.dumps(results, indent=2))
 (out/"chunks.json").write_bytes(Path("chunks.json").read_bytes())
 print(report)
+Path("finished.txt").write_text(signature)
