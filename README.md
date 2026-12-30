@@ -16,7 +16,7 @@ Ask a factual question about Herman Melville’s novel and inspect the quoted an
 
 The base weights use 4-bit NF4 with double quantization. LoRA targets the four attention projections at rank 16 with alpha 32 and dropout 0.05. TRL SFTTrainer applies completion-only loss for two epochs at 2e-4 with an effective batch size of eight on one GPU.
 
-**Results pending.** Training writes a model card in adapter/README.md with loss, dataset counts and eight side-by-side answers. See adapter/evaluation.json for full evidence. Eight entire pages are excluded from training. Both models receive the same passage and question with greedy decoding. Exact match against a synthetic reference can penalize valid alternatives. Verbatim span rate measures copying, not relevance. Neither metric evaluates retrieval.
+The Colab T4 extraction produced **213,824 words and 847 passages**. Model results are pending. Training writes a model card in adapter/README.md with loss, dataset counts and eight side-by-side answers. See adapter/evaluation.json for full evidence. Eight entire pages are excluded from training. Both models receive the same passage and question with greedy decoding. Exact match against a synthetic reference can penalize valid alternatives. Verbatim span rate measures copying, not relevance. Neither metric evaluates retrieval.
 
 ## Local inference
 
