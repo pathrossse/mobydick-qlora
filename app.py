@@ -21,10 +21,10 @@ def load(repo):
     index = TfidfVectorizer(stop_words="english", sublinear_tf=True)
     matrix = index.fit_transform(r["text"] for r in chunks)
     tok = AutoTokenizer.from_pretrained(folder)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = "cuda" if os.getenv("SPACE_ID") or torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if device == "cuda" else torch.float32
-    base = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=dtype, device_map={"": device})
-    return chunks, index, matrix, tok, PeftModel.from_pretrained(base, folder).eval()
+    base = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=dtype, device_map=None)
+    return chunks, index, matrix, tok, PeftModel.from_pretrained(base, folder).eval().to(device)
 
 
 def answer(question, repo):
@@ -46,13 +46,22 @@ if __name__ == "__main__":
     if len(sys.argv) >= 3:
         print(*answer(" ".join(sys.argv[2:]), sys.argv[1]), sep="\n")
     else:
+        if os.getenv("SPACE_ID"):
+            import spaces
         import gradio as gr
-        repo = os.environ.get("ADAPTER_ID") or Path("model_id.txt").read_text().strip()
+        repo = os.environ.get("ADAPTER_ID") or (
+            Path("model_id.txt").read_text().strip() if Path("model_id.txt").exists()
+            else "pathrossse/mobydick-qlora")
         load(repo)
-        gr.Interface(lambda q: answer(q, repo),
+        def respond(question):
+            return answer(question, repo)
+
+        if os.getenv("SPACE_ID"):
+            respond = spaces.GPU(duration=45)(respond)
+        gr.Interface(respond,
             inputs=gr.Textbox(label="Ask about the novel", max_lines=3),
             outputs=[gr.Textbox(label="Quoted answer"), gr.Textbox(label="Evidence", lines=9)],
             title="Moby-Dick • A reader’s companion",
             description="Compare each answer with the source. A matching quote can still be irrelevant.",
-            examples=[["Who is the captain of the Pequod?"], ["What is the color of Moby Dick?"]],
-            flagging_mode="never").launch(share=os.environ.get("DEMO_SHARE") == "1")
+            examples=[["What ship responded to the Pequod’s signal in the Jeroboam’s Story?"], ["What is the color of Moby Dick?"]],
+            flagging_mode="never", cache_examples=False).launch(share=os.environ.get("DEMO_SHARE") == "1")
