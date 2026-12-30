@@ -1,0 +1,12 @@
+transformers==4.55.4
+trl==0.21.0
+peft==0.17.1
+accelerate==1.10.1
+bitsandbytes>=0.46.1
+datasets==4.0.0
+langchain==0.3.27
+langchain-community==0.3.29
+langchain-text-splitters==0.3.11
+pypdf>=5
+scikit-learn
+requests
