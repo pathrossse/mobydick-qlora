@@ -18,7 +18,7 @@ def publish(token):
     with TemporaryDirectory() as directory:
         root = Path(directory)
         for name in ["qa.py", "app.py"]:
-            copy(name, root)
+            copy(Path(__file__).resolve().parent / name, root)
         (root/"model_id.txt").write_text(repo)
         (root/"requirements.txt").write_text(
             "torch>=2.6\ntransformers==4.55.4\npeft==0.17.1\naccelerate==1.10.1\nscikit-learn\n")
