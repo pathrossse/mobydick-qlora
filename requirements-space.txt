@@ -1,0 +1,6 @@
+spaces
+torch>=2.8
+transformers>=5.5,<6
+peft>=0.19,<1
+accelerate>=1.10,<2
+scikit-learn
