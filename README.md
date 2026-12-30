@@ -1,5 +1,7 @@
 # Moby-Dick | A reader’s companion
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pathrossse/mobydick-qlora/blob/main/train.ipynb) [![Gradio Demo](https://img.shields.io/badge/Gradio-Live%20Demo-orange)](https://huggingface.co/spaces/pathrossse/mobydick-qlora) [![Hugging Face Model](https://img.shields.io/badge/Hugging%20Face-Model-yellow)](https://huggingface.co/pathrossse/mobydick-qlora)
+
 [Open the Gradio Space](https://huggingface.co/spaces/pathrossse/mobydick-qlora) · [Model card](https://huggingface.co/pathrossse/mobydick-qlora) · [Compare all eight answers](results/README.md)
 
 Ask a question about Herman Melville’s *Moby-Dick*. The reader searches 847 passages from the [source PDF](https://www.planetebook.com/free-ebooks/moby-dick.pdf), generates an answer with Qwen2.5-1.5B-Instruct and the trained LoRA adapter, and checks that the quote appears in the retrieved text. The evidence panel shows the PDF page and passage.
