@@ -28,12 +28,9 @@ class Checks(unittest.TestCase):
             try:
                 os.chdir(tmp)
                 chunks = [dict(page=4, text="The vessel is the Pequod.")]
-                with patch("dataset.generate", side_effect=[
-                    "bad", '{"instruction":"What is the vessel?", "output":"Titanic"}',
-                    '{"instruction":"What is the vessel?", "output":"Pequod"}'
-                ]) as mock:
+                with patch("dataset.ask", side_effect=[["bad"], ["What is the vessel?"]]) as mock:
                     for _ in range(2):
-                        self.assertEqual(build(None, None, chunks)[0]["output"], "Pequod")
-                    self.assertEqual(mock.call_count, 3)
+                        self.assertEqual(build(None, None, chunks)[0]["output"], "The vessel is the Pequod.")
+                    self.assertEqual(mock.call_count, 2)
             finally:
                 os.chdir(old)
