@@ -5,7 +5,7 @@ from pathlib import Path
 
 import torch
 from datasets import Dataset
-from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from peft import LoraConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed
 from trl import SFTConfig, SFTTrainer
 
@@ -32,16 +32,18 @@ data = Dataset.from_list([
          completion=[dict(role="assistant", content=r["output"])]) for r in train])
 
 model.config.use_cache = False
-model = get_peft_model(prepare_model_for_kbit_training(model), LoraConfig(
+config = LoraConfig(
     task_type="CAUSAL_LM", r=16, lora_alpha=32, lora_dropout=0.05,
-    target_modules=["q_proj", "k_proj", "v_proj", "o_proj"]))
-model.print_trainable_parameters()
-trainer = SFTTrainer(model=model, processing_class=tok, train_dataset=data,
+    target_modules=["q_proj", "k_proj", "v_proj", "o_proj"])
+trainer = SFTTrainer(model=model, peft_config=config, processing_class=tok, train_dataset=data,
     args=SFTConfig(output_dir="runs", max_length=1536, completion_only_loss=True,
         learning_rate=2e-4, num_train_epochs=2, per_device_train_batch_size=1,
         gradient_accumulation_steps=8, fp16=True, bf16=False, gradient_checkpointing=True,
-        optim="paged_adamw_8bit", logging_steps=10, save_strategy="epoch",
+        gradient_checkpointing_kwargs={"use_reentrant": False}, optim="adamw_torch", logging_steps=10, save_strategy="epoch",
         save_total_limit=1, report_to="none", seed=42))
+model = trainer.model
+model.print_trainable_parameters()
+assert any(p.requires_grad for p in model.parameters())
 loss = trainer.train().training_loss
 out = Path("adapter")
 model.save_pretrained(out)
